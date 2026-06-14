@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  totalPoints Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  progress    UserProgress[]
+}
+
+model LearningPath {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  icon        String
+  
+  lessons     Lesson[]
+}
+
+model Lesson {
+  id             Int      @id @default(autoincrement())
+  learningPathId Int
+  learningPath   LearningPath @relation(fields: [learningPathId], references: [id], onDelete: Cascade)
+  
+  order          Int
+  title          String
+  description    String?
+
+  questions      Question[]
+  progress       UserProgress[]
+}
+
+model Question {
+  id                  Int      @id @default(autoincrement())
+  lessonId            Int
+  lesson              Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  order               Int
+  questionText        String
+  type                String   // "multiple-choice"
+  options             String   // Storing JSON stringified array of options
+  correctAnswerIndex  Int
+  hint                String?
+}
+
+model UserProgress {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  lessonId    Int
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  completedAt DateTime @default(now())
+  score       Int      @default(0)
+
+  @@unique([userId, lessonId]) // A user can only complete a lesson once for progress tracking
+}
